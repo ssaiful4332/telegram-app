@@ -1,1095 +1,529 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>VIP Media Hub — Ultimate Streaming Platform</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <style>
-    :root {
-      --bg-primary: #08080a;
-      --bg-secondary: #101014;
-      --bg-card: #16161c;
-      --gold: #d4af37;
-      --gold-light: #f6d567;
-      --gold-dark: #a67c14;
-      --text-main: #f8f8fa;
-      --text-muted: #9898a6;
-      --border: rgba(212, 175, 55, 0.25);
-      --danger: #e11d48;
-      --success: #10b981;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Hind Siliguri', sans-serif; }
-    body {
-      background-color: var(--bg-primary);
-      color: var(--text-main);
-      min-height: 100vh;
-      padding-bottom: 85px;
-      -webkit-tap-highlight-color: transparent;
-    }
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      background: rgba(8, 8, 10, 0.94);
-      backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .logo {
-      font-size: 19px;
-      font-weight: 700;
-      background: linear-gradient(135deg, var(--gold-light), var(--gold));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .header-actions { display: flex; gap: 8px; align-items: center; }
-    .icon-btn {
-      background: var(--bg-card);
-      border: 1px solid rgba(255,255,255,0.08);
-      color: var(--gold-light);
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      position: relative;
-    }
-    .notif-dot {
-      position: absolute;
-      top: 6px;
-      right: 6px;
-      width: 7px;
-      height: 7px;
-      background: var(--danger);
-      border-radius: 50%;
-    }
-    .admin-btn {
-      background: rgba(212, 175, 55, 0.15);
-      border: 1px solid var(--gold);
-      color: var(--gold-light);
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .hero-banner {
-      margin: 14px 16px;
-      background: linear-gradient(135deg, rgba(35, 29, 10, 0.95), rgba(16, 16, 20, 0.95)), url('https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=900&q=80') center/cover;
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
-      position: relative;
-      overflow: hidden;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.6);
-    }
-    .hero-tag {
-      display: inline-block;
-      background: var(--gold);
-      color: #000;
-      font-size: 10px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 6px;
-      margin-bottom: 8px;
-      text-transform: uppercase;
-    }
-    .hero-title { font-size: 21px; font-weight: 700; color: var(--gold-light); margin-bottom: 6px; }
-    .hero-desc { font-size: 13px; color: #d0d0dc; margin-bottom: 14px; line-height: 1.4; }
-    .hero-btn {
-      background: linear-gradient(135deg, var(--gold-light), var(--gold));
-      color: #000;
-      border: none;
-      padding: 8px 16px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .search-wrap { padding: 0 16px 12px; position: relative; }
-    .search-input {
-      width: 100%;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      padding: 11px 16px 11px 38px;
-      border-radius: 12px;
-      font-size: 14px;
-      outline: none;
-    }
-    .search-wrap i {
-      position: absolute;
-      left: 29px;
-      top: 50%;
-      transform: translateY(-65%);
-      color: var(--gold);
-      font-size: 14px;
-    }
-    .categories {
-      display: flex;
-      gap: 8px;
-      padding: 0 16px 14px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .categories::-webkit-scrollbar { display: none; }
-    .cat-chip {
-      background: var(--bg-card);
-      border: 1px solid rgba(255,255,255,0.08);
-      color: var(--text-muted);
-      padding: 6px 14px;
-      border-radius: 20px;
-      font-size: 13px;
-      white-space: nowrap;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    .cat-chip.active {
-      background: linear-gradient(135deg, var(--gold-light), var(--gold));
-      color: #000;
-      font-weight: 700;
-      border-color: var(--gold);
-    }
-    .section-header {
-      padding: 4px 16px 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .section-title { font-size: 16px; font-weight: 700; color: var(--gold-light); display: flex; align-items: center; gap: 6px; }
-    .section-count { font-size: 12px; color: var(--text-muted); }
-    .h-scroll {
-      display: flex;
-      gap: 12px;
-      padding: 0 16px 18px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .h-scroll::-webkit-scrollbar { display: none; }
-    .h-card {
-      min-width: 135px;
-      max-width: 135px;
-      background: var(--bg-card);
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid rgba(255,255,255,0.06);
-      cursor: pointer;
-    }
-    .h-card img { width: 100%; height: 185px; object-fit: cover; }
-    .h-card-body { padding: 8px; }
-    .h-card-title { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .movie-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-      padding: 0 16px 20px;
-    }
-    .movie-card {
-      background: var(--bg-card);
-      border: 1px solid rgba(255,255,255,0.07);
-      border-radius: 14px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      cursor: pointer;
-      transition: transform 0.2s;
-    }
-    .movie-card:active { transform: scale(0.98); border-color: var(--gold); }
-    .poster-wrap { position: relative; width: 100%; aspect-ratio: 2/3; background: #1d1d24; }
-    .poster-wrap img { width: 100%; height: 100%; object-fit: cover; }
-    .badge-top {
-      position: absolute;
-      top: 8px;
-      left: 8px;
-      background: rgba(0, 0, 0, 0.85);
-      border: 1px solid var(--gold);
-      color: var(--gold-light);
-      font-size: 10px;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 6px;
-    }
-    .rating-badge {
-      position: absolute;
-      bottom: 8px;
-      right: 8px;
-      background: rgba(0,0,0,0.85);
-      color: #fbbf24;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 6px;
-    }
-    .movie-info { padding: 10px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
-    .movie-title {
-      font-size: 14px;
-      font-weight: 600;
-      line-height: 1.3;
-      margin-bottom: 4px;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    .movie-meta { font-size: 11px; color: var(--text-muted); margin-bottom: 8px; }
-    .watch-btn {
-      width: 100%;
-      background: linear-gradient(135deg, var(--gold-light), var(--gold));
-      color: #000;
-      border: none;
-      padding: 7px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: rgba(10, 10, 13, 0.96);
-      backdrop-filter: blur(14px);
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-around;
-      padding: 9px 0;
-      z-index: 99;
-    }
-    .nav-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      color: var(--text-muted);
-      font-size: 10px;
-      cursor: pointer;
-      gap: 3px;
-      background: none;
-      border: none;
-    }
-    .nav-item i { font-size: 17px; }
-    .nav-item.active { color: var(--gold-light); font-weight: 600; }
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.92);
-      backdrop-filter: blur(8px);
-      z-index: 200;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-    }
-    .modal-overlay.open { display: flex; }
-    .modal-box {
-      background: var(--bg-card);
-      border: 1px solid var(--gold);
-      border-radius: 16px;
-      width: 100%;
-      max-width: 440px;
-      padding: 18px;
-      max-height: 92vh;
-      overflow-y: auto;
-    }
-    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .modal-title { font-size: 17px; font-weight: 700; color: var(--gold-light); }
-    .close-btn { background: none; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer; }
-    .player-container {
-      width: 100%;
-      aspect-ratio: 16/9;
-      background: #000;
-      border-radius: 10px;
-      overflow: hidden;
-      margin-bottom: 12px;
-      border: 1px solid rgba(255,255,255,0.1);
-    }
-    .player-container video, .player-container iframe { width: 100%; height: 100%; border: none; }
-    .action-row { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
-    .pill-btn {
-      flex: 1;
-      background: var(--bg-secondary);
-      border: 1px solid rgba(255,255,255,0.12);
-      color: var(--text-main);
-      padding: 8px 10px;
-      border-radius: 9px;
-      font-size: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      cursor: pointer;
-    }
-    .pill-btn.active { border-color: var(--gold); color: var(--gold-light); background: rgba(212,175,55,0.12); }
-    .comment-box { margin-top: 14px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 12px; }
-    .comment-list { max-height: 150px; overflow-y: auto; margin-bottom: 10px; }
-    .comment-item { background: var(--bg-secondary); padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 12px; }
-    .comment-user { color: var(--gold-light); font-weight: 600; font-size: 11px; }
-    .form-group { margin-bottom: 11px; }
-    .form-group label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
-    .form-control {
-      width: 100%;
-      background: #0c0c0f;
-      border: 1px solid rgba(255,255,255,0.14);
-      color: #fff;
-      padding: 9px 12px;
-      border-radius: 8px;
-      font-size: 13px;
-    }
-    .form-control:focus { border-color: var(--gold); outline: none; }
-    .btn-primary {
-      width: 100%;
-      background: linear-gradient(135deg, var(--gold-light), var(--gold));
-      color: #000;
-      font-weight: 700;
-      border: none;
-      padding: 11px;
-      border-radius: 10px;
-      font-size: 14px;
-      cursor: pointer;
-      margin-top: 4px;
-    }
-    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
-    .stat-box { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: center; }
-    .stat-num { font-size: 18px; font-weight: 700; color: var(--gold-light); }
-    .stat-lbl { font-size: 11px; color: var(--text-muted); }
-    .admin-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 13px; }
-    .del-btn { background: var(--danger); color: #fff; border: none; padding: 5px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; }
-    .empty-state { grid-column: 1 / -1; text-align: center; padding: 35px 16px; color: var(--text-muted); font-size: 13px; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unlimited Vids</title>
+    <!-- টেলিগ্রাম ওয়েব অ্যাপ এসডিকে -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+    <!-- Firebase SDK for Realtime Database -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, push, remove, update, onValue, set } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCbVizR7Lq1Y71w3tOjwzMxI0R8g8sBCK4",
+            authDomain: "unlimited-vids-8d309.firebaseapp.com",
+            databaseURL: "https://unlimited-vids-8d309-default-rtdb.firebaseio.com",
+            projectId: "unlimited-vids-8d309",
+            storageBucket: "unlimited-vids-8d309.firebasestorage.app",
+            messagingSenderId: "866862984118",
+            appId: "1:866862984118:web:caf3d61c60fdd487ef6f17",
+            measurementId: "G-YKNY6RPTYN"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+
+        const videoListContainer = document.getElementById('videoListContainer');
+        const adminVideoList = document.getElementById('adminVideoList');
+        const searchInput = document.getElementById('searchInput');
+        const noticeText = document.getElementById('noticeText');
+        const vidThumbInput = document.getElementById('vidThumb');
+        const thumbPreviewImg = document.getElementById('thumbPreviewImg');
+
+        let allVideosData = {};
+        let currentCategory = 'All'; 
+        let favoritesList = JSON.parse(localStorage.getItem('my_favorites') || '[]');
+        let historyList = JSON.parse(localStorage.getItem('watch_history') || '[]');
+        let currentAdminPass = 'Lamiya'; 
+
+        if(localStorage.getItem('theme') === 'light') {
+            document.body.classList.add('light-theme');
+        }
+
+        const videosRef = ref(db, 'videos');
+        const noticeRef = ref(db, 'notice');
+        const adminPassRef = ref(db, 'admin_password');
+
+        onValue(videosRef, (snapshot) => {
+            const data = snapshot.val();
+            allVideosData = data || {};
+            renderVideos();
+            renderAdminList();
+            updateStats();
+        });
+
+        onValue(noticeRef, (snapshot) => {
+            const notice = snapshot.val();
+            if(notice) {
+                noticeText.innerText = notice;
+            }
+        });
+
+        onValue(adminPassRef, (snapshot) => {
+            const savedPass = snapshot.val();
+            if(savedPass) {
+                currentAdminPass = String(savedPass);
+            }
+        });
+
+        function updateStats() {
+            let totalVideos = Object.keys(allVideosData).length;
+            let totalViews = 0;
+            Object.values(allVideosData).forEach(video => {
+                totalViews += (video.views || 0);
+            });
+            document.getElementById('totalVideosCount').innerText = totalVideos;
+            document.getElementById('totalViewsCount').innerText = totalViews;
+        }
+
+        if(vidThumbInput) {
+            vidThumbInput.addEventListener('input', function() {
+                let url = this.value.trim();
+                if(url) {
+                    thumbPreviewImg.src = url;
+                    thumbPreviewImg.style.display = 'block';
+                } else {
+                    thumbPreviewImg.style.display = 'none';
+                }
+            });
+        }
+
+        window.renderVideos = function() {
+            videoListContainer.innerHTML = '';
+            const searchQuery = searchInput.value.toLowerCase();
+            let keys = Object.keys(allVideosData);
+
+            if (currentCategory === 'Popular') {
+                keys.sort((a, b) => (allVideosData[b].views || 0) - (allVideosData[a].views || 0));
+            } else {
+                keys.reverse();
+            }
+
+            let filteredKeys = keys.filter(id => {
+                let video = allVideosData[id];
+                let matchesSearch = video.title.toLowerCase().includes(searchQuery) || id.toLowerCase().includes(searchQuery);
+
+                if (currentCategory === 'Favorites') return matchesSearch && favoritesList.includes(id);
+                if (currentCategory === 'History') return matchesSearch && historyList.includes(id);
+                if (currentCategory === 'Popular') return matchesSearch;
+
+                let matchesCategory = currentCategory === 'All' || video.category === currentCategory;
+                return matchesSearch && matchesCategory;
+            });
+
+            if (filteredKeys.length === 0) {
+                if(currentCategory === 'Favorites') {
+                    videoListContainer.innerHTML = '<div class="no-video">আপনার কোনো ফেভারিট ভিডিও নেই! ❤️ আইকনে ক্লিক করে সেভ করুন।</div>';
+                } else if(currentCategory === 'History') {
+                    videoListContainer.innerHTML = '<div class="no-video">আপনি এখনো কোনো ভিডিও দেখেননি!</div>';
+                } else {
+                    videoListContainer.innerHTML = '<div class="no-video">কোনো ভিডিও পাওয়া যায়নি।</div>';
+                }
+                return;
+            }
+
+            filteredKeys.forEach((id) => {
+                let video = allVideosData[id];
+                let likes = video.likes || 0;
+                let views = video.views || 0;
+                let duration = video.duration || '2:30';
+                let isFav = favoritesList.includes(id);
+                let isHot = views > 10 || likes > 5; 
+
+                videoListContainer.innerHTML += `
+                    <div class="video-card" id="vid-${id}">
+                        <div class="thumbnail-container" id="thumb-card-${id}">
+                            <span class="preview-badge">${video.category || 'General'}</span>
+                            <span class="duration-badge">⏱️ ${duration}</span>
+                            ${isHot ? '<span class="hot-badge">🔥 Hot</span>' : ''}
+                            <img src="${video.thumb}" alt="Thumbnail" oncontextmenu="return false;">
+                        </div>
+                        <div class="video-info">
+                            <div class="video-title">${video.title}</div>
+                            
+                            <div class="video-id-section" onclick="copyVideoDirectLink('${id}')">
+                                <span>🔑 ID: ${id}</span>
+                                <span class="copy-hint-text">📋 কপি লিংক</span>
+                            </div>
+
+                            <div class="video-meta">
+                                <span>👁️ <span id="view-count-${id}">${views}</span> Views</span>
+                                <div style="display: flex; gap: 6px; align-items: center;">
+                                    <button class="fav-btn-action" onclick="toggleFavorite('${id}')">${isFav ? '❤️' : '🤍'}</button>
+                                    <button class="like-btn-action" onclick="handleLike('${id}', event)">❤️ <span id="like-count-${id}">${likes}</span></button>
+                                </div>
+                            </div>
+                            
+                            <button class="unlock-btn" onclick="openDirectVideo('${video.link}', '${id}')">▶ WATCH VIDEO</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            checkUrlHashAndScroll();
+        }
+
+        function checkUrlHashAndScroll() {
+            const hash = window.location.hash; 
+            if (hash) {
+                const targetElement = document.querySelector(hash);
+                if (targetElement) {
+                    setTimeout(() => {
+                        targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        targetElement.classList.add('highlight-flash');
+                        setTimeout(() => { targetElement.classList.remove('highlight-flash'); }, 3000);
+                    }, 400);
+                }
+            }
+        }
+
+        window.toggleFavorite = function(id) {
+            if(favoritesList.includes(id)) {
+                favoritesList = favoritesList.filter(item => item !== id);
+            } else {
+                favoritesList.push(id);
+            }
+            localStorage.setItem('my_favorites', JSON.stringify(favoritesList));
+            renderVideos();
+        }
+
+        window.shareApp = function() {
+            let botUrl = "https://t.me/unlimited_vids_bot";
+            let telegramShareUrl = `https://t.me/share/url?url=${encodeURIComponent(botUrl)}&text=${encodeURIComponent("🔥 সেরা সব ভিডিও দেখতে আমাদের মিনি অ্যাপে ভিজিট করুন:")}`;
+            if (tg && tg.openTelegramLink) {
+                tg.openTelegramLink(telegramShareUrl);
+            } else {
+                window.open(telegramShareUrl, '_blank');
+            }
+        }
+
+        window.copyVideoDirectLink = function(id) {
+            let baseUrl = window.location.href.split('#')[0].split('?')[0];
+            let directLink = baseUrl + '#vid-' + id;
+            navigator.clipboard.writeText(directLink).then(() => {
+                alert(`সফল! ভিডিওটির ডাইরেক্ট লিংক কপি হয়েছে。\n\nলিংক: ${directLink}`);
+            }).catch(err => {
+                prompt("লিংকটি কপি করে নিন:", directLink);
+            });
+        }
+
+        window.openDirectVideo = function(link, id) {
+            incrementView(id);
+            if(!historyList.includes(id)) {
+                historyList.unshift(id);
+                if(historyList.length > 30) historyList.pop();
+                localStorage.setItem('watch_history', JSON.stringify(historyList));
+            }
+            window.open(link, '_blank');
+        }
+
+        window.filterCategory = function(cat, btn) {
+            currentCategory = cat;
+            document.querySelectorAll('.cat-tab').forEach(b => b.classList.remove('active-cat'));
+            btn.classList.add('active-cat');
+            renderVideos();
+        }
+
+        window.handleLike = function(id, event) {
+            let videoRef = ref(db, 'videos/' + id);
+            let currentLikes = (allVideosData[id].likes || 0) + 1;
+            update(videoRef, { likes: currentLikes });
+
+            let cardThumb = document.getElementById('thumb-card-' + id);
+            if(cardThumb) {
+                let emoji = document.createElement('div');
+                emoji.className = 'floating-heart';
+                emoji.innerHTML = Math.random() > 0.5 ? '❤️' : '🔥';
+                emoji.style.left = (event.clientX - cardThumb.getBoundingClientRect().left - 15) + 'px';
+                emoji.style.bottom = '20px';
+                cardThumb.appendChild(emoji);
+                setTimeout(() => { emoji.remove(); }, 1000);
+            }
+        }
+
+        window.incrementView = function(id) {
+            let videoRef = ref(db, 'videos/' + id);
+            let currentViews = (allVideosData[id].views || 0) + 1;
+            update(videoRef, { views: currentViews });
+        }
+
+        function renderAdminList() {
+            adminVideoList.innerHTML = '';
+            let keys = Object.keys(allVideosData).reverse();
+            if(keys.length === 0) {
+                adminVideoList.innerHTML = '<div style="color:#94a3b8; font-size:12px; text-align:center; padding: 15px;">⚠️ ডাটাবেসে কোনো ভিডিও নেই!</div>';
+                return;
+            }
+            keys.forEach((id) => {
+                let video = allVideosData[id];
+                adminVideoList.innerHTML += `
+                    <div class="admin-item">
+                        <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px;">
+                            <b>${video.title}</b><br>
+                            <span style="font-size:10px; color:#38bdf8;">ID: ${id}</span>
+                        </div>
+                        <div style="display: flex; gap: 4px;">
+                            <button class="link-btn" onclick="copyVideoDirectLink('${id}')">লিংক</button>
+                            <button class="delete-btn" onclick="deleteVideo('${id}')">ডিলিট</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        window.addNewVideo = function() {
+            const title = document.getElementById('vidTitle').value;
+            const thumb = document.getElementById('vidThumb').value;
+            const link = document.getElementById('vidLink').value;
+            const duration = document.getElementById('vidDuration').value || '2:30';
+            const category = document.getElementById('vidCategory').value;
+
+            if(!title || !thumb || !link) {
+                alert('দয়া করে সবগুলো ঘর পূরণ করুন!');
+                return;
+            }
+
+            push(videosRef, {
+                title: title, thumb: thumb, link: link, duration: duration, category: category, likes: 0, views: 0, createdAt: Date.now()
+            }).then(() => {
+                document.getElementById('vidTitle').value = '';
+                document.getElementById('vidThumb').value = '';
+                document.getElementById('vidLink').value = '';
+                document.getElementById('vidDuration').value = '';
+                thumbPreviewImg.style.display = 'none';
+                alert('নতুন ভিডিও সফলভাবে যুক্ত হয়েছে!');
+            });
+        }
+
+        window.deleteVideo = function(id) {
+            if(confirm('আপনি কি এই ভিডিওটি ডিলিট করতে চান?')) {
+                remove(ref(db, 'videos/' + id));
+            }
+        }
+
+        window.updateNotice = function() {
+            const newNotice = document.getElementById('noticeInput').value;
+            if(!newNotice) { alert('নোটিশ লিখুন!'); return; }
+            set(noticeRef, newNotice).then(() => {
+                alert('নোটিশ আপডেট সফল হয়েছে!');
+                document.getElementById('noticeInput').value = '';
+            });
+        }
+
+        window.changeAdminPassword = function() {
+            const newPass = document.getElementById('newPassInput').value.trim();
+            if(!newPass || newPass.length < 4) { alert('কমপক্ষে ৪ অক্ষরের পাসওয়ার্ড বা পিন দিন!'); return; }
+            set(adminPassRef, newPass).then(() => {
+                alert('সফল! অ্যাডমিন পাসওয়ার্ড পরিবর্তন হয়ে গেছে।');
+                document.getElementById('newPassInput').value = '';
+            });
+        }
+
+        window.toggleTheme = function() {
+            document.body.classList.toggle('light-theme');
+            let theme = document.body.classList.contains('light-theme') ? 'light' : 'dark';
+            localStorage.setItem('theme', theme);
+        }
+
+        window.openSettings = function() {
+            let pass = prompt('অ্যাডমিন পাসওয়ার্ড বা পিন দিন:');
+            if(pass === currentAdminPass) {
+                document.getElementById('settingsModal').style.display = 'flex';
+            } else if(pass !== null) {
+                alert('ভুল পাসওয়ার্ড!');
+            }
+        }
+
+        window.closeSettings = function() {
+            document.getElementById('settingsModal').style.display = 'none';
+        }
+    </script>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; }
+        body { background-color: #0b0f19; color: #ffffff; padding: 10px; display: flex; justify-content: center; transition: 0.3s; scroll-behavior: smooth; }
+
+        body.light-theme { background-color: #f1f5f9; color: #0f172a; }
+        body.light-theme .container .header .app-title { color: #0f172a; }
+        body.light-theme .icon-btn, body.light-theme .search-box, body.light-theme .cat-tab, body.light-theme .stats-box, body.light-theme .stat-item, body.light-theme .video-card, body.light-theme .modal-content, body.light-theme input, body.light-theme select { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+        body.light-theme .notice-board { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+        body.light-theme .video-id-section { background: #f8fafc; border-color: #e2e8f0; color: #0284c7; }
+        body.light-theme .admin-list-container { background: #ffffff; border-color: #cbd5e1; }
+        body.light-theme .admin-item { background: #f8fafc; border-color: #e2e8f0; color: #0f172a; }
+
+        .container { width: 100%; max-width: 450px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .app-title { font-size: 18px; font-weight: bold; }
+        .header-btns { display: flex; gap: 5px; }
+        .icon-btn { background: #1e293b; border: none; color: #fff; padding: 6px 8px; border-radius: 8px; cursor: pointer; font-size: 11px; }
+
+        .bot-link-box { text-align: center; margin-bottom: 12px; font-size: 13px; color: #94a3b8; }
+        .bot-link-box a { color: #38bdf8; text-decoration: none; font-weight: bold; }
+
+        .notice-board { background: #1e1b4b; border: 1px solid #312e81; color: #c7d2fe; padding: 10px; border-radius: 8px; font-size: 12px; margin-bottom: 12px; text-align: center; }
+
+        .search-box { width: 100%; padding: 10px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; color: #fff; margin-bottom: 12px; font-size: 14px; outline: none; }
+        .categories-container { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 15px; padding-bottom: 5px; }
+        .categories-container::-webkit-scrollbar { display: none; }
+        .cat-tab { background: #1e293b; border: 1px solid #334155; color: #94a3b8; padding: 6px 14px; border-radius: 20px; font-size: 12px; cursor: pointer; white-space: nowrap; transition: 0.3s; }
+        .cat-tab.active-cat { background: #7c3aed; color: #fff; border-color: #7c3aed; font-weight: bold; }
+
+        .stats-box { background: #1e293b; border-radius: 12px; padding: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; text-align: center; }
+        .stat-item { background: #0f172a; padding: 10px; border-radius: 8px; }
+        .stat-item span { display: block; font-size: 12px; color: #94a3b8; }
+        .stat-item b { font-size: 16px; color: #fbbf24; }
+
+        .video-card { background: #1e293b; border-radius: 12px; overflow: hidden; margin-bottom: 15px; border: 1px solid #334155; transition: all 0.3s ease; }
+
+        @keyframes glowFlash {
+            0% { border-color: #7c3aed; box-shadow: 0 0 20px #7c3aed; transform: scale(1.02); }
+            50% { border-color: #db2777; box-shadow: 0 0 25px #db2777; transform: scale(1.02); }
+            100% { border-color: #334155; box-shadow: none; transform: scale(1); }
+        }
+        .highlight-flash { animation: glowFlash 3s ease-in-out; }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(0.8); opacity: 1; }
+            100% { transform: translateY(-120px) scale(1.4); opacity: 0; }
+        }
+        .floating-heart { position: absolute; font-size: 24px; animation: floatUp 1s ease-out forwards; pointer-events: none; z-index: 10; }
+
+        .thumbnail-container { position: relative; width: 100%; height: 180px; }
+        .thumbnail-container img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+        .preview-badge { position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.7); color: #fbbf24; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+        .duration-badge { position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.8); color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+        .hot-badge { position: absolute; top: 10px; right: 10px; background: #ef4444; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+
+        .video-info { padding: 12px; }
+        .video-title { font-size: 14px; margin-bottom: 8px; line-height: 1.4; }
+
+        .video-id-section { background: #0f172a; border: 1px dashed #334155; padding: 6px 10px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #38bdf8; margin-bottom: 8px; cursor: pointer; transition: 0.2s; }
+        .video-id-section:hover { background: #1e293b; border-color: #38bdf8; }
+        .copy-hint-text { background: #1e293b; padding: 2px 6px; border-radius: 4px; font-size: 10px; color: #cbd5e1; }
+
+        .video-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #94a3b8; margin-bottom: 10px; }
+        .like-btn-action { background: #0f172a; border: 1px solid #334155; color: #f43f5e; padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+        .fav-btn-action { background: #0f172a; border: 1px solid #334155; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+        .unlock-btn { width: 100%; background: linear-gradient(135deg, #7c3aed, #db2777); color: #fff; border: none; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); justify-content: center; align-items: center; z-index: 1000; padding: 15px; }
+        .modal-content { background: #1e293b; width: 100%; max-width: 400px; border-radius: 12px; padding: 20px; max-height: 90vh; overflow-y: auto; text-align: center; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .close-btn { background: none; border: none; color: #fff; font-size: 18px; cursor: pointer; }
+        input, select, button.action-btn { width: 100%; padding: 10px; margin: 8px 0; border-radius: 8px; border: none; }
+        input, select { background: #0f172a; color: #fff; border: 1px solid #334155; outline: none; }
+        button.action-btn { background: #db2777; color: #fff; font-weight: bold; cursor: pointer; }
+
+        .thumb-preview-box { width: 100%; height: 120px; border: 1px dashed #334155; border-radius: 8px; margin-bottom: 8px; display: none; object-fit: cover; background: #0f172a; }
+
+        .admin-list-container { max-height: 220px; overflow-y: auto; padding-right: 4px; margin-top: 8px; border: 1px solid #334155; border-radius: 8px; padding: 8px; background: #0b0f19; }
+        .admin-item { display: flex; justify-content: space-between; align-items: center; background: #1e293b; padding: 8px 10px; border-radius: 6px; margin-bottom: 6px; font-size: 12px; text-align: left; gap: 8px; border: 1px solid #334155; }
+        .delete-btn { background: #ef4444; color: #fff; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: bold; }
+        .link-btn { background: #0284c7; color: #fff; border: none; padding: 5px 8px; border-radius: 4px; cursor: pointer; font-size: 11px; }
+
+        .no-video { text-align: center; color: #64748b; padding: 30px; font-size: 14px; }
+    </style>
 </head>
 <body>
-
-  <header>
-    <div class="logo"><i class="fa-solid fa-crown"></i> VIP Media Hub</div>
-    <div class="header-actions">
-      <button class="icon-btn" onclick="openNotifModal()">
-        <i class="fa-solid fa-bell"></i>
-        <span class="notif-dot"></span>
-      </button>
-      <button class="admin-btn" onclick="openAdminModal()"><i class="fa-solid fa-shield-halved"></i> Admin</button>
-    </div>
-  </header>
-
-  <div id="homeView">
-    <div class="hero-banner" id="heroSection">
-      <span class="hero-tag">🔥 Featured Premiere</span>
-      <div class="hero-title" id="heroTitle">তুফান (Toofan) — 4K HDR</div>
-      <div class="hero-desc" id="heroDesc">বাংলাদেশের সবচেয়ে বড় অ্যাকশন ব্লকবাস্টার সিনেমা এখন ফুল এইচডি কোয়ালিটিতে দেখুন।</div>
-      <button class="hero-btn" onclick="playFeatured()"><i class="fa-solid fa-play"></i> এখনই প্লে করুন</button>
-    </div>
-
-    <div class="search-wrap">
-      <i class="fa-solid fa-magnifying-glass"></i>
-      <input type="text" id="searchInput" class="search-input" placeholder="মুভি, সিরিজ, সাল বা ক্যাটাগরি খুঁজুন..." oninput="renderMovies()" />
-    </div>
-
-    <div class="categories" id="categoryList">
-      <div class="cat-chip active" onclick="selectCategory('All', this)">সবগুলো</div>
-      <div class="cat-chip" onclick="selectCategory('Action', this)">Action</div>
-      <div class="cat-chip" onclick="selectCategory('Bangla', this)">Bangla</div>
-      <div class="cat-chip" onclick="selectCategory('Hindi', this)">Hindi</div>
-      <div class="cat-chip" onclick="selectCategory('South', this)">South Indian</div>
-      <div class="cat-chip" onclick="selectCategory('Thriller', this)">Thriller</div>
-      <div class="cat-chip" onclick="selectCategory('Romance', this)">Romance</div>
-      <div class="cat-chip" onclick="selectCategory('Web Series', this)">Web Series</div>
-      <div class="cat-chip" onclick="selectCategory('Animation', this)">Animation</div>
-    </div>
-
-    <div id="continueSection" style="display:none;">
-      <div class="section-header">
-        <div class="section-title"><i class="fa-solid fa-clock-rotate-left"></i> Continue Watching</div>
-      </div>
-      <div class="h-scroll" id="continueList"></div>
-    </div>
-
-    <div class="section-header">
-      <div class="section-title"><i class="fa-solid fa-fire"></i> ট্রেন্ডিং ভিডিও</div>
-    </div>
-    <div class="h-scroll" id="trendingList"></div>
-
-    <div class="section-header">
-      <div class="section-title"><i class="fa-solid fa-film"></i> সব মুভি ও সিরিজ</div>
-      <span class="section-count" id="movieCountText">0 টি ভিডিও</span>
-    </div>
-    <div class="movie-grid" id="movieGrid">
-      <div class="empty-state">লোড হচ্ছে...</div>
-    </div>
-  </div>
-
-  <div id="categoriesTabView" style="display:none; padding: 16px;">
-    <div class="section-title" style="margin-bottom: 14px;"><i class="fa-solid fa-layer-group"></i> সব ক্যাটাগরি</div>
-    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;" id="categoryCardsGrid"></div>
-  </div>
-
-  <div id="watchlistView" style="display:none; padding: 16px;">
-    <div class="section-title" style="margin-bottom: 12px;"><i class="fa-solid fa-bookmark"></i> আমার ওয়াচলিস্ট ও ফেভারিট</div>
-    <div class="movie-grid" id="watchlistGrid" style="padding: 0;">
-      <div class="empty-state">আপনার ওয়াচলিস্টে এখনো কোনো ভিডিও নেই।</div>
-    </div>
-  </div>
-
-  <div id="profileView" style="display:none; padding: 20px;">
-    <div style="text-align: center; margin-bottom: 20px;">
-      <div style="width: 84px; height: 84px; border-radius: 50%; background: var(--bg-card); border: 2px solid var(--gold); margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 34px; color: var(--gold-light); overflow: hidden;" id="profileAvatar">
-        <i class="fa-solid fa-user-astronaut"></i>
-      </div>
-      <h3 id="profileName" style="color: var(--gold-light); font-size: 19px;">VIP Member</h3>
-      <p id="profileId" style="color: var(--text-muted); font-size: 13px;">Guest / Telegram Access</p>
-    </div>
-
-    <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px;">
-      <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 13px;">
-        <span style="color: var(--text-muted);">মেম্বারশিপ প্ল্যান:</span>
-        <span style="color: var(--gold-light); font-weight: 700;">Free VIP Access</span>
-      </div>
-      <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 13px;">
-        <span style="color: var(--text-muted);">ওয়াচলিস্ট আইটেম:</span>
-        <span id="statWatchlistCount">0</span>
-      </div>
-      <div style="display: flex; justify-content: space-between; font-size: 13px;">
-        <span style="color: var(--text-muted);">দেখা ভিডিও (History):</span>
-        <span id="statHistoryCount">0</span>
-      </div>
-    </div>
-
-    <button class="btn-primary" onclick="clearUserHistory()" style="background: var(--bg-card); color: var(--danger); border: 1px solid var(--danger);">
-      <i class="fa-solid fa-trash"></i> ওয়াচ হিস্ট্রি ক্লিয়ার করুন
-    </button>
-  </div>
-
-  <div class="bottom-nav">
-    <button class="nav-item active" onclick="switchTab('home', this)">
-      <i class="fa-solid fa-house"></i>
-      <span>Home</span>
-    </button>
-    <button class="nav-item" onclick="switchTab('explore', this)">
-      <i class="fa-solid fa-compass"></i>
-      <span>Explore</span>
-    </button>
-    <button class="nav-item" onclick="switchTab('categories', this)">
-      <i class="fa-solid fa-grip"></i>
-      <span>Categories</span>
-    </button>
-    <button class="nav-item" onclick="switchTab('watchlist', this)">
-      <i class="fa-solid fa-bookmark"></i>
-      <span>Watchlist</span>
-    </button>
-    <button class="nav-item" onclick="switchTab('profile', this)">
-      <i class="fa-solid fa-user"></i>
-      <span>Profile</span>
-    </button>
-  </div>
-
-  <div class="modal-overlay" id="movieModal">
-    <div class="modal-box">
-      <div class="modal-header">
-        <div class="modal-title" id="mTitle">Movie Title</div>
-        <button class="close-btn" onclick="closeModal('movieModal')">&times;</button>
-      </div>
-
-      <div class="player-container" id="playerBox"></div>
-
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-        <span id="mMeta" style="font-size: 12px; color: var(--gold-light); font-weight: 600;"></span>
-        <span id="mViews" style="font-size: 12px; color: var(--text-muted);"><i class="fa-solid fa-eye"></i> 1.2K Views</span>
-      </div>
-      <p id="mDesc" style="font-size: 13px; color: #ccc; line-height: 1.5; margin-bottom: 10px;"></p>
-
-      <a id="mExternalLink" href="#" target="_blank" style="text-decoration: none; display: block; margin-bottom: 10px;">
-        <button class="btn-primary" style="margin-top: 0;"><i class="fa-brands fa-telegram"></i> টেলিগ্রাম / এক্সটার্নাল প্লেয়ারে খুলুন</button>
-      </a>
-
-      <div class="action-row">
-        <button class="pill-btn" id="likeBtn" onclick="toggleLikeCurrent()"><i class="fa-regular fa-heart"></i> Like</button>
-        <button class="pill-btn" id="watchlistBtn" onclick="toggleWatchlistCurrent()"><i class="fa-regular fa-bookmark"></i> Watchlist</button>
-        <button class="pill-btn" onclick="shareCurrentMovie()"><i class="fa-solid fa-share-nodes"></i> Share</button>
-      </div>
-
-      <div class="comment-box">
-        <div style="font-size: 13px; font-weight: 700; color: var(--gold-light); margin-bottom: 8px;">কমেন্টস ও রিভিউ</div>
-        <div class="comment-list" id="commentList"></div>
-        <div style="display: flex; gap: 6px;">
-          <input type="text" id="commentInput" class="form-control" placeholder="আপনার মতামত লিখুন..." />
-          <button onclick="postComment()" style="background: var(--gold); color: #000; border: none; padding: 0 14px; border-radius: 8px; font-weight: 700; cursor: pointer;">Send</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="notifModal">
-    <div class="modal-box">
-      <div class="modal-header">
-        <div class="modal-title"><i class="fa-solid fa-bell"></i> নোটিফিকেশন</div>
-        <button class="close-btn" onclick="closeModal('notifModal')">&times;</button>
-      </div>
-      <div id="notifList">
-        <div class="comment-item">
-          <div class="comment-user">VIP Media Hub Official</div>
-          <div>স্বাগতম! নতুন সব প্রিমিয়াম মুভি ও সিরিজ প্রতিদিন আপডেট করা হচ্ছে।</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="adminModal">
-    <div class="modal-box">
-      <div class="modal-header">
-        <div class="modal-title"><i class="fa-solid fa-crown"></i> VIP Admin Panel</div>
-        <button class="close-btn" onclick="closeModal('adminModal')">&times;</button>
-      </div>
-
-      <div id="adminLoginView">
-        <div class="form-group">
-          <label>সিকিউর অ্যাডমিন পাসওয়ার্ড দিন</label>
-          <input type="password" id="adminPassInput" class="form-control" placeholder="Enter Admin Password..." />
-        </div>
-        <button class="btn-primary" onclick="verifyAdmin()">ড্যাশবোর্ডে প্রবেশ করুন</button>
-      </div>
-
-      <div id="adminDashboardView" style="display: none;">
-        <div class="stats-grid">
-          <div class="stat-box">
-            <div class="stat-num" id="admTotalVideos">0</div>
-            <div class="stat-lbl">মোট ভিডিও</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-num">9</div>
-            <div class="stat-lbl">ক্যাটাগরি</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-num">VIP</div>
-            <div class="stat-lbl">স্ট্যাটাস</div>
-          </div>
-        </div>
-
-        <h4 style="color: var(--gold-light); font-size: 14px; margin-bottom: 8px;">+ নতুন ভিডিও / মুভি যোগ করুন</h4>
-        <div class="form-group">
-          <label>মুভি বা ভিডিওর নাম *</label>
-          <input type="text" id="newTitle" class="form-control" placeholder="যেমন: তুফান (Toofan)" />
-        </div>
-        <div class="form-group">
-          <label>ক্যাটাগরি নির্বাচন করুন</label>
-          <select id="newCategory" class="form-control">
-            <option value="Bangla">Bangla</option>
-            <option value="Hindi">Hindi</option>
-            <option value="South">South Indian</option>
-            <option value="Action">Action</option>
-            <option value="Thriller">Thriller</option>
-            <option value="Romance">Romance</option>
-            <option value="Web Series">Web Series</option>
-            <option value="Animation">Animation</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>পোস্টার ছবির লিংক (Thumbnail URL) *</label>
-          <input type="text" id="newPoster" class="form-control" placeholder="https://..." />
-        </div>
-        <div class="form-group">
-          <label>ভিডিও বা টেলিগ্রাম লিংক (MP4 / Embed / Telegram URL) *</label>
-          <input type="text" id="newLink" class="form-control" placeholder="https://..." />
-        </div>
-        <div class="form-group">
-          <label>রিলিজ সাল, রেটিং ও কোয়ালিটি</label>
-          <input type="text" id="newMeta" class="form-control" placeholder="2026 • 1080p HD • ⭐ 8.9" />
-        </div>
-        <div class="form-group">
-          <label>গল্প বা সংক্ষিপ্ত বিবরণ</label>
-          <textarea id="newDesc" class="form-control" rows="2" placeholder="মুভি সম্পর্কে কিছু লিখুন..."></textarea>
-        </div>
-        <button class="btn-primary" id="saveMovieBtn" onclick="addMovie()">পাবলিশ করুন</button>
-
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top: 18px; margin-bottom: 8px;">
-          <h4 style="color: var(--gold-light); font-size: 14px;">ম্যানেজ ভিডিও লিস্ট</h4>
-          <button onclick="restoreDefaults()" style="background:none; border:1px solid var(--border); color:var(--text-muted); font-size:10px; padding:3px 7px; border-radius:5px; cursor:pointer;">Restore Defaults</button>
-        </div>
-        <div id="adminMovieList"></div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    let tgUser = null;
-    try {
-      if (window.Telegram && window.Telegram.WebApp) {
-        window.Telegram.WebApp.ready();
-        window.Telegram.WebApp.expand();
-        tgUser = window.Telegram.WebApp.initDataUnsafe?.user || null;
-        if (tgUser) {
-          const fullName = `${tgUser.first_name || ''} ${tgUser.last_name || ''}`.trim();
-          document.getElementById('profileName').innerText = fullName || 'VIP Member';
-          document.getElementById('profileId').innerText = `ID: ${tgUser.id} ${tgUser.username ? '(@' + tgUser.username + ')' : ''}`;
-          if (tgUser.photo_url) {
-            document.getElementById('profileAvatar').innerHTML = `<img src="${tgUser.photo_url}" style="width:100%;height:100%;object-fit:cover;" />`;
-          }
-        }
-      }
-    } catch (err) {
-      console.log('Running in standard browser mode');
-    }
-
-    const SUPABASE_URL = 'https://wwomgcccawsieeqjnvfo.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_ZbEKXjV2vLzp8sfZMtg7Yw_ZmlfnytD';
-    const ADMIN_PASSWORD = 'Lamiya';
-    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-    let allMovies = [];
-    let currentCategory = 'All';
-    let currentMovie = null;
-    let watchlist = JSON.parse(localStorage.getItem('vip_watchlist') || '[]');
-    let likedIds = JSON.parse(localStorage.getItem('vip_likes') || '[]');
-    let historyList = JSON.parse(localStorage.getItem('vip_history') || '[]');
-    let localComments = JSON.parse(localStorage.getItem('vip_comments') || '{}');
-    let hiddenDefaults = JSON.parse(localStorage.getItem('vip_hidden_defaults') || '[]');
-
-    const defaultMovies = [
-      {
-        id: 'def-1',
-        title: 'তুফান (Toofan)',
-        category: 'Bangla',
-        poster_url: 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=600&q=80',
-        watch_link: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-        meta: '2026 • 4K HDR • ⭐ 9.1',
-        description: 'অ্যাকশন ও থ্রিলারে ভরপুর সুপারহিট বাংলা ব্লকবাস্টার সিনেমা।'
-      },
-      {
-        id: 'def-2',
-        title: 'পুষ্পা ২: দ্য রুল (Pushpa 2)',
-        category: 'South',
-        poster_url: 'https://images.unsplash.com/photo-1626814026160-2237a95fc5a0?auto=format&fit=crop&w=600&q=80',
-        watch_link: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
-        meta: '2026 • Bangla Dubbed • ⭐ 9.4',
-        description: 'পুষ্পারাজের নতুন সাম্রাজ্য এবং রোমাঞ্চকর অ্যাকশন গল্প।'
-      },
-      {
-        id: 'def-3',
-        title: 'অ্যানিম্যাল (Animal)',
-        category: 'Hindi',
-        poster_url: 'https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=600&q=80',
-        watch_link: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-        meta: '2025 • 1080p HD • ⭐ 8.7',
-        description: 'বাপ ও ছেলের সম্পর্কের তীব্র আবেগ এবং ক্রাইম অ্যাকশন ড্রামা।'
-      },
-      {
-        id: 'def-4',
-        title: 'ডার্ক নাইট মিশন (Dark Knight)',
-        category: 'Action',
-        poster_url: 'https://images.unsplash.com/photo-1509347528160-9a9e33742cdb?auto=format&fit=crop&w=600&q=80',
-        watch_link: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
-        meta: '2026 • Dual Audio • ⭐ 8.9',
-        description: 'শহরের অন্ধকার জগতের বিরুদ্ধে এক রহস্যময় যোদ্ধার লড়াই।'
-      }
-    ];
-
-    async function loadMovies() {
-      let dbMovies = [];
-      try {
-        const { data, error } = await supabaseClient
-          .from('movies')
-          .select('*')
-          .order('created_at', { ascending: false });
-
-        if (!error && data) {
-          dbMovies = data;
-        }
-      } catch (e) {
-        console.log('Supabase fetch fallback');
-      }
-
-      const activeDefaults = defaultMovies.filter(d => !hiddenDefaults.includes(d.id));
-      allMovies = [...dbMovies, ...activeDefaults];
-
-      if (allMovies.length > 0) {
-        document.getElementById('heroTitle').innerText = allMovies[0].title;
-        document.getElementById('heroDesc').innerText = allMovies[0].description || 'প্রিমিয়াম এইচডি কোয়ালিটিতে এখনই উপভোগ করুন।';
-      } else {
-        document.getElementById('heroTitle').innerText = 'VIP Media Hub';
-        document.getElementById('heroDesc').innerText = 'নতুন ভিডিও যুক্ত করতে Admin প্যানেল ব্যবহার করুন।';
-      }
-
-      renderMovies();
-      renderTrending();
-      renderContinueWatching();
-      renderWatchlist();
-      renderCategoryGrid();
-      updateProfileStats();
-    }
-
-    function playFeatured() {
-      if (allMovies.length > 0) openMovieDetail(allMovies[0]);
-    }
-
-    function selectCategory(cat, el) {
-      currentCategory = cat;
-      document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
-      if (el) el.classList.add('active');
-      renderMovies();
-    }
-
-    function renderMovies() {
-      const grid = document.getElementById('movieGrid');
-      const query = document.getElementById('searchInput').value.toLowerCase().trim();
-
-      const filtered = allMovies.filter(m => {
-        const matchCat = currentCategory === 'All' || (m.category && m.category.toLowerCase().includes(currentCategory.toLowerCase()));
-        const matchQuery = !query ||
-          (m.title && m.title.toLowerCase().includes(query)) ||
-          (m.category && m.category.toLowerCase().includes(query)) ||
-          (m.meta && m.meta.toLowerCase().includes(query));
-        return matchCat && matchQuery;
-      });
-
-      document.getElementById('movieCountText').innerText = `${filtered.length} টি ভিডিও`;
-
-      if (filtered.length === 0) {
-        grid.innerHTML = '<div class="empty-state">কোনো ভিডিও পাওয়া যায়নি। অন্য কিছু লিখে খুঁজুন।</div>';
-        return;
-      }
-
-      grid.innerHTML = filtered.map(m => `
-        <div class="movie-card" onclick='openMovieDetail(${JSON.stringify(m).replace(/'/g, "&#39;")})'>
-          <div class="poster-wrap">
-            <img src="${m.poster_url || 'https://images.unsplash.com/photo-1485846234645-a62644f84728?w=500'}" alt="${m.title}" loading="lazy" />
-            <span class="badge-top">${m.category || 'HD'}</span>
-            <span class="rating-badge"><i class="fa-solid fa-star"></i> VIP</span>
-          </div>
-          <div class="movie-info">
-            <div>
-              <div class="movie-title">${m.title}</div>
-              <div class="movie-meta">${m.meta || '1080p Full HD'}</div>
+    <div class="container">
+        <!-- হেডার অংশ -->
+        <div class="header">
+            <div class="app-title">Unlimited Vids</div>
+            <div class="header-btns">
+                <button class="icon-btn" onclick="shareApp()">🔗 Share</button>
+                <button class="icon-btn" onclick="toggleTheme()">🌓 Theme</button>
+                <button class="icon-btn" onclick="openSettings()">⚙️ Admin</button>
             </div>
-            <button class="watch-btn"><i class="fa-solid fa-play"></i> দেখুন</button>
-          </div>
         </div>
-      `).join('');
-    }
 
-    function renderTrending() {
-      const container = document.getElementById('trendingList');
-      container.innerHTML = allMovies.slice(0, 6).map(m => `
-        <div class="h-card" onclick='openMovieDetail(${JSON.stringify(m).replace(/'/g, "&#39;")})'>
-          <img src="${m.poster_url || ''}" alt="${m.title}" loading="lazy" />
-          <div class="h-card-body">
-            <div class="h-card-title">${m.title}</div>
-          </div>
+        <div class="bot-link-box">
+            বট লিংক: <a href="https://t.me/unlimited_vids_bot" target="_blank">@unlimited_vids_bot</a>
         </div>
-      `).join('');
-    }
 
-    function renderContinueWatching() {
-      const sec = document.getElementById('continueSection');
-      const list = document.getElementById('continueList');
-      if (historyList.length === 0) {
-        sec.style.display = 'none';
-        return;
-      }
-      sec.style.display = 'block';
-      list.innerHTML = historyList.slice(0, 6).map(m => `
-        <div class="h-card" onclick='openMovieDetail(${JSON.stringify(m).replace(/'/g, "&#39;")})'>
-          <img src="${m.poster_url || ''}" alt="${m.title}" loading="lazy" />
-          <div class="h-card-body">
-            <div class="h-card-title">${m.title}</div>
-          </div>
+        <!-- নোটিশ বোর্ড -->
+        <div class="notice-board" id="noticeText">
+            📢 যেকোনো ভিডিও দেখতে নিচে স্ক্রোল করুন বা ক্যাটাগরি সিলেক্ট করুন!
         </div>
-      `).join('');
-    }
 
-    function renderCategoryGrid() {
-      const cats = ['Action', 'Bangla', 'Hindi', 'South Indian', 'Thriller', 'Romance', 'Web Series', 'Animation'];
-      const grid = document.getElementById('categoryCardsGrid');
-      grid.innerHTML = cats.map(c => `
-        <div onclick="filterFromCategoryTab('${c}')" style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; text-align: center; cursor: pointer;">
-          <div style="color: var(--gold-light); font-weight: 700; font-size: 15px;">${c}</div>
-          <div style="color: var(--text-muted); font-size: 11px; margin-top: 4px;">সবগুলো দেখুন</div>
+        <!-- সার্চ বক্স -->
+        <input type="text" id="searchInput" class="search-box" placeholder="🔍 ভিডিও সার্চ বা আইডি (ID) লিখুন..." oninput="renderVideos()">
+
+        <!-- ক্যাটাগরি ট্যাব -->
+        <div class="categories-container">
+            <button class="cat-tab active-cat" onclick="filterCategory('All', this)">All</button>
+            <button class="cat-tab" onclick="filterCategory('Favorites', this)">❤️ Favorites</button>
+            <button class="cat-tab" onclick="filterCategory('Popular', this)">🔥 Popular</button>
+            <button class="cat-tab" onclick="filterCategory('History', this)">🕒 History</button>
+            <button class="cat-tab" onclick="filterCategory('Trending', this)">⚡ Trending</button>
+            <button class="cat-tab" onclick="filterCategory('Latest', this)">✨ Latest</button>
+            <button class="cat-tab" onclick="filterCategory('Exclusive', this)">⭐ Exclusive</button>
         </div>
-      `).join('');
-    }
 
-    function filterFromCategoryTab(cat) {
-      switchTab('home', document.querySelectorAll('.nav-item')[0]);
-      currentCategory = cat === 'South Indian' ? 'South' : cat;
-      renderMovies();
-    }
-
-    function openMovieDetail(m) {
-      currentMovie = m;
-      document.getElementById('mTitle').innerText = m.title;
-      document.getElementById('mMeta').innerText = `${m.category || 'Movie'} • ${m.meta || 'HD'}`;
-      document.getElementById('mDesc').innerText = m.description || 'কোনো বিবরণ যুক্ত করা হয়নি।';
-      document.getElementById('mExternalLink').href = m.watch_link || '#';
-
-      const playerBox = document.getElementById('playerBox');
-      const link = (m.watch_link || '').trim();
-      if (link.endsWith('.mp4') || link.endsWith('.webm')) {
-        playerBox.innerHTML = `<video controls autoplay playsinline poster="${m.poster_url || ''}"><source src="${link}" type="video/mp4"></video>`;
-      } else if (link.includes('youtube.com') || link.includes('youtu.be') || link.includes('embed')) {
-        let embedUrl = link.replace('watch?v=', 'embed/');
-        playerBox.innerHTML = `<iframe src="${embedUrl}" allowfullscreen></iframe>`;
-      } else {
-        playerBox.innerHTML = `<div style="position:relative;width:100%;height:100%;"><img src="${m.poster_url || ''}" style="width:100%;height:100%;object-fit:cover;opacity:0.65;" /><a href="${link}" target="_blank" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-decoration:none;"><span style="background:var(--gold);color:#000;padding:10px 18px;border-radius:30px;font-weight:700;font-size:13px;"><i class="fa-solid fa-play"></i> স্ট্রিম শুরু করুন</span></a></div>`;
-      }
-
-      historyList = [m, ...historyList.filter(item => item.id !== m.id)].slice(0, 15);
-      localStorage.setItem('vip_history', JSON.stringify(historyList));
-      renderContinueWatching();
-      updateProfileStats();
-
-      updateActionButtons();
-      renderComments();
-      document.getElementById('movieModal').classList.add('open');
-    }
-
-    function updateActionButtons() {
-      if (!currentMovie) return;
-      const isLiked = likedIds.includes(currentMovie.id);
-      const isSaved = watchlist.some(w => w.id === currentMovie.id);
-
-      const likeBtn = document.getElementById('likeBtn');
-      likeBtn.className = isLiked ? 'pill-btn active' : 'pill-btn';
-      likeBtn.innerHTML = isLiked ? '<i class="fa-solid fa-heart"></i> Liked' : '<i class="fa-regular fa-heart"></i> Like';
-
-      const wBtn = document.getElementById('watchlistBtn');
-      wBtn.className = isSaved ? 'pill-btn active' : 'pill-btn';
-      wBtn.innerHTML = isSaved ? '<i class="fa-solid fa-bookmark"></i> Saved' : '<i class="fa-regular fa-bookmark"></i> Watchlist';
-    }
-
-    function toggleLikeCurrent() {
-      if (!currentMovie) return;
-      if (likedIds.includes(currentMovie.id)) {
-        likedIds = likedIds.filter(id => id !== currentMovie.id);
-      } else {
-        likedIds.push(currentMovie.id);
-      }
-      localStorage.setItem('vip_likes', JSON.stringify(likedIds));
-      updateActionButtons();
-    }
-
-    function toggleWatchlistCurrent() {
-      if (!currentMovie) return;
-      const exists = watchlist.some(w => w.id === currentMovie.id);
-      if (exists) {
-        watchlist = watchlist.filter(w => w.id !== currentMovie.id);
-      } else {
-        watchlist.push(currentMovie);
-      }
-      localStorage.setItem('vip_watchlist', JSON.stringify(watchlist));
-      updateActionButtons();
-      renderWatchlist();
-      updateProfileStats();
-    }
-
-    function shareCurrentMovie() {
-      if (!currentMovie) return;
-      const shareText = `🎬 ${currentMovie.title} দেখুন VIP Media Hub-এ!`;
-      if (navigator.share) {
-        navigator.share({ title: currentMovie.title, text: shareText, url: window.location.href });
-      } else {
-        navigator.clipboard.writeText(`${shareText} ${window.location.href}`);
-        alert('লিংক কপি হয়েছে! এখন বন্ধুদের শেয়ার করুন।');
-      }
-    }
-
-    function renderComments() {
-      if (!currentMovie) return;
-      const list = document.getElementById('commentList');
-      const items = localComments[currentMovie.id] || [];
-      if (items.length === 0) {
-        list.innerHTML = '<div style="font-size:12px;color:var(--text-muted);">এখনো কোনো কমেন্ট নেই। প্রথম কমেন্টটি আপনি করুন!</div>';
-        return;
-      }
-      list.innerHTML = items.map(c => `
-        <div class="comment-item">
-          <div class="comment-user">${c.user}</div>
-          <div>${c.text}</div>
-        </div>
-      `).join('');
-    }
-
-    function postComment() {
-      if (!currentMovie) return;
-      const input = document.getElementById('commentInput');
-      const text = input.value.trim();
-      if (!text) return;
-      const userName = tgUser ? tgUser.first_name : 'VIP User';
-      if (!localComments[currentMovie.id]) localComments[currentMovie.id] = [];
-      localComments[currentMovie.id].push({ user: userName, text });
-      localStorage.setItem('vip_comments', JSON.stringify(localComments));
-      input.value = '';
-      renderComments();
-    }
-
-    function renderWatchlist() {
-      const grid = document.getElementById('watchlistGrid');
-      if (watchlist.length === 0) {
-        grid.innerHTML = '<div class="empty-state">আপনার ওয়াচলিস্টে এখনো কোনো ভিডিও নেই।</div>';
-        return;
-      }
-      grid.innerHTML = watchlist.map(m => `
-        <div class="movie-card" onclick='openMovieDetail(${JSON.stringify(m).replace(/'/g, "&#39;")})'>
-          <div class="poster-wrap">
-            <img src="${m.poster_url || ''}" alt="${m.title}" loading="lazy" />
-            <span class="badge-top">${m.category || 'HD'}</span>
-          </div>
-          <div class="movie-info">
-            <div>
-              <div class="movie-title">${m.title}</div>
-              <div class="movie-meta">${m.meta || 'HD'}</div>
+        <!-- স্ট্যাটাস বক্স -->
+        <div class="stats-box">
+            <div class="stat-item">
+                <span>মোট ভিডিও</span>
+                <b id="totalVideosCount">0</b>
             </div>
-            <button class="watch-btn">দেখুন</button>
-          </div>
+            <div class="stat-item">
+                <span>মোট ভিউজ</span>
+                <b id="totalViewsCount">0</b>
+            </div>
         </div>
-      `).join('');
-    }
 
-    function updateProfileStats() {
-      document.getElementById('statWatchlistCount').innerText = watchlist.length;
-      document.getElementById('statHistoryCount').innerText = historyList.length;
-    }
-
-    function clearUserHistory() {
-      historyList = [];
-      localStorage.removeItem('vip_history');
-      renderContinueWatching();
-      updateProfileStats();
-      alert('ওয়াচ হিস্ট্রি ক্লিয়ার করা হয়েছে।');
-    }
-
-    function switchTab(tab, el) {
-      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
-      if (el) el.classList.add('active');
-
-      document.getElementById('homeView').style.display = 'none';
-      document.getElementById('categoriesTabView').style.display = 'none';
-      document.getElementById('watchlistView').style.display = 'none';
-      document.getElementById('profileView').style.display = 'none';
-
-      if (tab === 'home' || tab === 'explore') {
-        document.getElementById('homeView').style.display = 'block';
-        if (tab === 'explore') document.getElementById('searchInput').focus();
-      } else if (tab === 'categories') {
-        document.getElementById('categoriesTabView').style.display = 'block';
-      } else if (tab === 'watchlist') {
-        document.getElementById('watchlistView').style.display = 'block';
-      } else if (tab === 'profile') {
-        document.getElementById('profileView').style.display = 'block';
-      }
-    }
-
-    function openNotifModal() { document.getElementById('notifModal').classList.add('open'); }
-    function openAdminModal() { document.getElementById('adminModal').classList.add('open'); }
-    function closeModal(id) {
-      document.getElementById(id).classList.remove('open');
-      if (id === 'movieModal') document.getElementById('playerBox').innerHTML = '';
-    }
-
-    function verifyAdmin() {
-      const pass = document.getElementById('adminPassInput').value;
-      if (pass === ADMIN_PASSWORD) {
-        document.getElementById('adminLoginView').style.display = 'none';
-        document.getElementById('adminDashboardView').style.display = 'block';
-        renderAdminList();
-      } else {
-        alert('ভুল পাসওয়ার্ড! সঠিক পাসওয়ার্ড দিন।');
-      }
-    }
-
-    function renderAdminList() {
-      document.getElementById('admTotalVideos').innerText = allMovies.length;
-      const list = document.getElementById('adminMovieList');
-      if (allMovies.length === 0) {
-        list.innerHTML = '<div style="font-size:12px;color:var(--text-muted);text-align:center;padding:10px;">কোনো ভিডিও নেই।</div>';
-        return;
-      }
-      list.innerHTML = allMovies.map(m => `
-        <div class="admin-item">
-          <span style="max-width: 72%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${m.title}</span>
-          <button class="del-btn" onclick="deleteMovie('${m.id}')"><i class="fa-solid fa-trash"></i> ডিলিট</button>
+        <!-- ভিডিও লিস্ট কন্টেইনার -->
+        <div id="videoListContainer">
+            <!-- ভিডিও কার্ডগুলো এখানে রেন্ডার হবে -->
         </div>
-      `).join('');
-    }
+    </div>
 
-    async function addMovie() {
-      const title = document.getElementById('newTitle').value.trim();
-      const category = document.getElementById('newCategory').value;
-      const poster_url = document.getElementById('newPoster').value.trim();
-      const watch_link = document.getElementById('newLink').value.trim();
-      const meta = document.getElementById('newMeta').value.trim() || '2026 • 1080p HD';
-      const description = document.getElementById('newDesc').value.trim();
+    <!-- অ্যাডমিন সেটিংস মডাল -->
+    <div id="settingsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>👑 Admin Panel</h3>
+                <button class="close-btn" onclick="closeSettings()">✕</button>
+            </div>
 
-      if (!title || !poster_url || !watch_link) {
-        alert('দয়া করে মুভির নাম, পোস্টার লিংক এবং ভিডিও লিংক দিন!');
-        return;
-      }
+            <div style="text-align: left; font-size: 13px; margin-bottom: 5px; color: #94a3b8;">নতুন ভিডিও যোগ করুন:</div>
+            <input type="text" id="vidTitle" placeholder="ভিডিওর শিরোনাম (Title)">
+            <input type="text" id="vidThumb" placeholder="থাম্বনেইল ইমেজ লিংক (Thumbnail URL)">
+            <img id="thumbPreviewImg" class="thumb-preview-box" alt="Thumbnail Preview">
+            <input type="text" id="vidLink" placeholder="মূল ভিডিওর লিংক (Direct/Telegram Link)">
+            <input type="text" id="vidDuration" placeholder="সময়কাল যেমন 2:30 (Option)">
+            <select id="vidCategory">
+                <option value="Trending">Trending</option>
+                <option value="Latest">Latest</option>
+                <option value="Exclusive">Exclusive</option>
+                <option value="General">General</option>
+            </select>
+            <button class="action-btn" onclick="addNewVideo()">➕ ভিডিও পাবলিশ করুন</button>
 
-      const btn = document.getElementById('saveMovieBtn');
-      btn.innerText = 'পাবলিশ হচ্ছে...';
-      btn.disabled = true;
+            <hr style="border: 0; border-top: 1px solid #334155; margin: 15px 0;">
 
-      const { error } = await supabaseClient.from('movies').insert([
-        { title, category, poster_url, watch_link, meta, description }
-      ]);
+            <div style="text-align: left; font-size: 13px; margin-bottom: 5px; color: #94a3b8;">নোটিশ বোর্ড আপডেট করুন:</div>
+            <input type="text" id="noticeInput" placeholder="নতুন নোটিশ লিখুন...">
+            <button class="action-btn" style="background: #0284c7;" onclick="updateNotice()">📢 নোটিশ পরিবর্তন করুন</button>
 
-      btn.innerText = 'পাবলিশ করুন';
-      btn.disabled = false;
+            <hr style="border: 0; border-top: 1px solid #334155; margin: 15px 0;">
 
-      if (error) {
-        alert('ডাটাবেস এরর: ' + error.message);
-      } else {
-        alert('ভিডিও সফলভাবে যুক্ত হয়েছে!');
-        document.getElementById('newTitle').value = '';
-        document.getElementById('newPoster').value = '';
-        document.getElementById('newLink').value = '';
-        document.getElementById('newDesc').value = '';
-        await loadMovies();
-        renderAdminList();
-      }
-    }
+            <div style="text-align: left; font-size: 13px; margin-bottom: 5px; color: #94a3b8;">সিকিউরিটি ও পাসওয়ার্ড পরিবর্তন:</div>
+            <input type="password" id="newPassInput" placeholder="নতুন পাসওয়ার্ড বা পিন লিখুন...">
+            <button class="action-btn" style="background: #7c3aed;" onclick="changeAdminPassword()">🔐 পাসওয়ার্ড আপডেট করুন</button>
 
-    async function deleteMovie(id) {
-      if (!confirm('আপনি কি নিশ্চিতভাবে এই ভিডিওটি ডিলিট করতে চান?')) return;
+            <hr style="border: 0; border-top: 1px solid #334155; margin: 15px 0;">
 
-      if (String(id).startsWith('def-')) {
-        hiddenDefaults.push(id);
-        localStorage.setItem('vip_hidden_defaults', JSON.stringify(hiddenDefaults));
-        await loadMovies();
-        renderAdminList();
-        alert('ভিডিওটি সফলভাবে ডিলিট করা হয়েছে!');
-        return;
-      }
-
-      const { error } = await supabaseClient.from('movies').delete().eq('id', id);
-      if (error) {
-        alert('ডিলিট করা যায়নি: ' + error.message);
-      } else {
-        await loadMovies();
-        renderAdminList();
-        alert('ভিডিওটি ডাটাবেস থেকে ডিলিট করা হয়েছে!');
-      }
-    }
-
-    async function restoreDefaults() {
-      hiddenDefaults = [];
-      localStorage.removeItem('vip_hidden_defaults');
-      await loadMovies();
-      renderAdminList();
-      alert('ডিফল্ট ভিডিওগুলো রিস্টোর করা হয়েছে।');
-    }
-
-    loadMovies();
-  </script>
+            <div style="text-align: left; font-size: 13px; margin-bottom: 5px; color: #94a3b8;">সকল ভিডিও ম্যানেজমেন্ট:</div>
+            <div class="admin-list-container" id="adminVideoList">
+                <!-- অ্যাডমিন লিস্ট এখানে দেখাবে -->
+            </div>
+        </div>
+    </div>
 </body>
 </html>
