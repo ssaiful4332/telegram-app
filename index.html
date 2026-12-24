@@ -346,7 +346,13 @@
     .card-btns { display: flex; gap: 6px; align-items: center; }
     .mini-action-btn {
       background: var(--bg-secondary); border: 1px solid var(--border); color: var(--text-main);
-      padding: 4px 9px; border-radius: 7px; font-size: 12px; cursor: pointer;
+      padding: 4px 9px; border-radius: 7px; font-size: 12px; cursor: pointer; transition: 0.2s;
+    }
+    .mini-action-btn.liked {
+      border-color: var(--danger);
+      background: rgba(225, 29, 72, 0.2);
+      color: #fff;
+      font-weight: 700;
     }
     .watch-btn {
       width: 100%;
@@ -640,7 +646,7 @@
   <!-- Firebase Realtime Database Module -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getDatabase, ref, push, remove, update, onValue, set } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+    import { getDatabase, ref, push, remove, update, onValue, set, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCbVizR7Lq1Y71w3tOjwzMxI0R8g8sBCK4",
@@ -667,6 +673,18 @@
       }
     }
 
+    function getCurrentVoterId() {
+      const tgUserId = tg?.initDataUnsafe?.user?.id;
+      if (tgUserId) return `tg_${tgUserId}`;
+      let guestId = localStorage.getItem('uv_voter_id');
+      if (!guestId) {
+        guestId = 'guest_' + Math.random().toString(36).slice(2, 12);
+        localStorage.setItem('uv_voter_id', guestId);
+      }
+      return guestId;
+    }
+    const currentVoterId = getCurrentVoterId();
+
     const videosRef = ref(db, 'videos');
     const noticeRef = ref(db, 'notice');
     const adminPassRef = ref(db, 'admin_password');
@@ -678,6 +696,7 @@
     let currentAdminPass = 'Lamiya';
     let pendingAdCallback = null;
     let adCountdownTimer = null;
+    const likeBusy = {};
 
     let adConfig = JSON.parse(localStorage.getItem('uv_ad_config') || '{"enabled":true,"waitSeconds":5}');
 
@@ -690,6 +709,14 @@
       box.innerText = msg;
       box.classList.add('show');
       setTimeout(() => box.classList.remove('show'), 2200);
+    }
+
+    function getLikesCount(video) {
+      if (!video) return 0;
+      if (video.likesByUser && typeof video.likesByUser === 'object') {
+        return Object.keys(video.likesByUser).length;
+      }
+      return Number(video.likes || 0);
     }
 
     function updateAdsUI() {
@@ -735,11 +762,7 @@
 
       const sdkFn = window.show_12418239;
       if (typeof sdkFn === 'function') {
-        sdkFn().then(() => {
-          finishAd();
-        }).catch(() => {
-          startFallbackTimer();
-        });
+        sdkFn().then(() => finishAd()).catch(() => startFallbackTimer());
       } else {
         startFallbackTimer();
       }
@@ -873,8 +896,10 @@
 
       container.innerHTML = filtered.map(id => {
         const v = allVideosData[id];
-        const likes = v.likes || 0;
-        const views = v.views || 0;
+        const likesMap = (v.likesByUser && typeof v.likesByUser === 'object') ? v.likesByUser : {};
+        const likes = getLikesCount(v);
+        const hasLiked = Boolean(likesMap[currentVoterId]);
+        const views = Number(v.views || 0);
         const isFav = favoritesList.includes(id);
         const isHot = views > 10 || likes > 5;
         return `
@@ -895,7 +920,9 @@
                 <span>👁️ ${views} Views</span>
                 <div class="card-btns">
                   <button class="mini-action-btn" onclick="toggleFavorite('${id}')">${isFav ? '❤️' : '🤍'}</button>
-                  <button class="mini-action-btn" onclick="handleLike('${id}', event)">🔥 ${likes}</button>
+                  <button class="mini-action-btn ${hasLiked ? 'liked' : ''}" onclick="handleLike('${id}', event)">
+                    ${hasLiked ? '❤️' : '🤍'} ${likes}
+                  </button>
                 </div>
               </div>
               <button class="watch-btn" onclick="openDirectVideo('${encodeURIComponent(v.link)}', '${id}')">▶ WATCH VIDEO</button>
@@ -963,8 +990,8 @@
     window.openDirectVideo = function(encodedLink, id) {
       const link = decodeURIComponent(encodedLink);
       runWithRewardedAd(() => {
-        const curViews = Number(allVideosData[id]?.views || 0) + 1;
-        update(ref(db, 'videos/' + id), { views: curViews });
+        const viewsRef = ref(db, `videos/${id}/views`);
+        runTransaction(viewsRef, (cur) => Number(cur || 0) + 1);
         historyList = [id, ...historyList.filter(x => x !== id)].slice(0, 30);
         localStorage.setItem('watch_history', JSON.stringify(historyList));
         updateAdsUI();
@@ -972,18 +999,51 @@
       });
     };
 
-    window.handleLike = function(id, event) {
-      const curLikes = Number(allVideosData[id]?.likes || 0) + 1;
-      update(ref(db, 'videos/' + id), { likes: curLikes });
-      const thumb = document.getElementById('thumb-card-' + id);
-      if (thumb && event) {
-        const el = document.createElement('div');
-        el.className = 'floating-heart';
-        el.innerHTML = '❤️';
-        el.style.left = (event.clientX - thumb.getBoundingClientRect().left - 12) + 'px';
-        el.style.bottom = '18px';
-        thumb.appendChild(el);
-        setTimeout(() => el.remove(), 900);
+    // Real-time 1-like per user toggle (no duplicate likes)
+    window.handleLike = async function(id, event) {
+      if (likeBusy[id]) return;
+      likeBusy[id] = true;
+
+      const userLikeRef = ref(db, `videos/${id}/likesByUser/${currentVoterId}`);
+      const likesCountRef = ref(db, `videos/${id}/likes`);
+
+      try {
+        let nowLiked = false;
+        const txResult = await runTransaction(userLikeRef, (current) => {
+          if (current) {
+            nowLiked = false;
+            return null;
+          }
+          nowLiked = true;
+          return true;
+        });
+
+        if (!txResult.committed) {
+          showToast('আবার চেষ্টা করুন');
+          return;
+        }
+
+        await runTransaction(likesCountRef, (cur) => {
+          const next = Number(cur || 0) + (nowLiked ? 1 : -1);
+          return next < 0 ? 0 : next;
+        });
+
+        showToast(nowLiked ? 'লাইক দেওয়া হয়েছে!' : 'লাইক সরানো হয়েছে');
+
+        const thumb = document.getElementById('thumb-card-' + id);
+        if (thumb && event && nowLiked) {
+          const el = document.createElement('div');
+          el.className = 'floating-heart';
+          el.innerHTML = '❤️';
+          el.style.left = (event.clientX - thumb.getBoundingClientRect().left - 12) + 'px';
+          el.style.bottom = '18px';
+          thumb.appendChild(el);
+          setTimeout(() => el.remove(), 900);
+        }
+      } catch (err) {
+        showToast('লাইক আপডেট হয়নি, Rules চেক করুন');
+      } finally {
+        likeBusy[id] = false;
       }
     };
 
@@ -1045,15 +1105,17 @@
       const duration = document.getElementById('vidDuration').value.trim() || '2:30';
       const category = document.getElementById('vidCategory').value;
       if (!title || !thumb || !link) return alert('সবগুলো ঘর পূরণ করুন!');
-      push(videosRef, { title, thumb, link, duration, category, likes: 0, views: 0, createdAt: Date.now() })
-        .then(() => {
-          document.getElementById('vidTitle').value = '';
-          document.getElementById('vidThumb').value = '';
-          document.getElementById('vidLink').value = '';
-          document.getElementById('vidDuration').value = '';
-          document.getElementById('thumbPreviewImg').style.display = 'none';
-          showToast('Firebase-এ ভিডিও যুক্ত হয়েছে!');
-        });
+      push(videosRef, {
+        title, thumb, link, duration, category,
+        likes: 0, likesByUser: {}, views: 0, createdAt: Date.now()
+      }).then(() => {
+        document.getElementById('vidTitle').value = '';
+        document.getElementById('vidThumb').value = '';
+        document.getElementById('vidLink').value = '';
+        document.getElementById('vidDuration').value = '';
+        document.getElementById('thumbPreviewImg').style.display = 'none';
+        showToast('Firebase-এ ভিডিও যুক্ত হয়েছে!');
+      });
     };
 
     window.deleteVideo = function(id) {
