@@ -540,7 +540,7 @@
   <div id="watchlistView" style="display:none; padding: 16px;">
     <div class="section-title" style="margin-bottom: 12px;"><i class="fa-solid fa-heart"></i> আমার ফেভারিট ভিডিও</div>
     <div class="movie-grid" id="favoritesGrid" style="padding: 0;"></div>
-  </div>
+   </div>
 
   <div id="profileView" style="display:none; padding: 20px;">
     <div style="text-align:center; margin-bottom:16px;">
@@ -693,7 +693,7 @@
     let currentCategory = 'All';
     let favoritesList = JSON.parse(localStorage.getItem('my_favorites') || '[]');
     let historyList = JSON.parse(localStorage.getItem('watch_history') || '[]');
-    let currentAdminPass = 'Lamiya';
+    let currentAdminPass = '';
     let pendingAdCallback = null;
     let adCountdownTimer = null;
     const likeBusy = {};
@@ -841,7 +841,7 @@
 
     onValue(adminPassRef, (snapshot) => {
       const p = snapshot.val();
-      if (p) currentAdminPass = String(p);
+      currentAdminPass = p ? String(p) : '';
     });
 
     function updateStats() {
@@ -1084,9 +1084,15 @@
     window.closeModal = (id) => document.getElementById(id).classList.remove('open');
 
     window.verifyAdmin = function() {
-      if (document.getElementById('adminPassInput').value === currentAdminPass) {
+      const entered = document.getElementById('adminPassInput').value;
+      if (!currentAdminPass) {
+        alert('Firebase-এ admin_password সেট করা নেই!');
+        return;
+      }
+      if (entered === currentAdminPass) {
         document.getElementById('adminLoginView').style.display = 'none';
         document.getElementById('adminDashboardView').style.display = 'block';
+        document.getElementById('adminPassInput').value = '';
       } else {
         alert('ভুল পাসওয়ার্ড!');
       }
